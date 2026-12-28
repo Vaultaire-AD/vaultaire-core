@@ -40,11 +40,8 @@ Trois gestes, dans le même passage que le code :
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
 | 249 | GPO | `ntp_config` : prendre en charge chrony | À faire |
 | 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
-| 251 | GPO | `file_deploy` réécrit le fichier et efface son ACL | À faire — petit |
-| 252 | GPO | `{{fqdn}}` vaut le nom court sur Debian | À faire — petit |
 | 268 | CLUSTER | `rotation out` ne prévient pas les agents connectés | À faire |
 | 260 | DÉPLOIEMENT | Plusieurs cores en Kubernetes : un Service par pod | À faire |
-| 267 | PORTAIL | La page « Certificats » ignore les certificats importés | À faire — petit |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
 | | | **Chantiers longs** | |
@@ -276,25 +273,6 @@ le vrai résultat.
 change (comme `versionInventaire` le fait pour l'inventaire), ou seulement les
 types dont l'appliqueur a changé (un numéro par type).
 
-### 251. [GPO] `file_deploy` réécrit le fichier et efface son ACL
-
-**Constat** (recette du 29/10, Rocky). Une GPO qui dépose un fichier et lui
-pose une ACL (`file_acl`) : quand `file_deploy` réécrit le fichier (écriture
-atomique, nouveau fichier), l'ACL disparaît ; le scan suivant la voit et
-`file_acl` la repose. Entre les deux, l'accès voulu n'existe pas.
-
-**À faire.** Recopier l'ACL d'accès du fichier remplacé, ou rejouer les
-`file_acl` du même chemin dans le même cycle après un `file_deploy` appliqué.
-
-### 252. [GPO] `{{fqdn}}` vaut le nom court sur Debian
-
-**Constat** (recette du 29/10). `templated_file_deploy` avec `{{fqdn}}` rend
-`debian-vlt-test`, comme `{{hostname}}`. Le poste n'a pas de domaine dans
-`/etc/hosts` ; vérifier ce que lit l'agent (`hostname -f` ? résolution ?) et
-documenter la règle.
-
----
-
 ## Annuaire LDAP
 
 > Constats détaillés : [`Audit_LDAP_2026-09-28.md`](./Audit_LDAP_2026-09-28.md).
@@ -397,18 +375,6 @@ version en commentaire), et Dependabot pour les tenir à jour.
 être exposé séparément aux agents. Ajouter à la chart un Service par pod
 (`statefulset.kubernetes.io/pod-name`) et, si possible, l'appel automatique à
 `vlt cluster expose`.
-
-### 267. [PORTAIL] La page « Certificats » ignore les certificats importés
-
-**Constat** (262). Quand LDAPS, le portail ou l'API servent un certificat
-fourni par fichier (cert-manager, PKI), la page « Certificats » du portail
-continue d'afficher l'auto-signé gardé en base, qui n'est plus servi.
-`vlt certificate list` et `show` le disent déjà.
-
-**À faire.** Sur la page : la source (fichier ou base), l'émetteur, la date
-de la dernière relecture et une relecture refusée, comme `certificate show`.
-
----
 
 ## SELinux
 
