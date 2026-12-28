@@ -376,10 +376,11 @@ func scanFromState(scopeState *ScopeState, scope, username string) DriftReport {
 		// Le contenu est bon mais le mode a changé : c'est une dérive à part
 		// entière. Un fichier de configuration passé en lecture pour tous peut
 		// exposer ce qu'il contient sans qu'une seule ligne n'ait bougé.
-		if attendu.Mode != 0 && uint32(info.Mode().Perm()) != attendu.Mode {
+		mode := modeSansACL(path, info.Mode().Perm())
+		if attendu.Mode != 0 && uint32(mode) != attendu.Mode {
 			report.Items = append(report.Items, DriftItem{
 				Path: path, StateKey: attendu.StateKey, Coproprietaires: attendu.Owners, Kind: DriftPermissions,
-				Detail: fmt.Sprintf("mode %04o attendu %04o", info.Mode().Perm(), attendu.Mode),
+				Detail: fmt.Sprintf("mode %04o attendu %04o", mode, attendu.Mode),
 			})
 		}
 	}
