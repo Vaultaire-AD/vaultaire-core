@@ -66,6 +66,59 @@ func DemanderSynchro() {
 	}
 }
 
+// synchroFaite est fermé puis remplacé à chaque liste appliquée : c'est ainsi
+// qu'une ouverture de session attend la réponse à sa demande (TO-DO 242).
+var (
+	synchroMu    sync.Mutex
+	synchroFaite = make(chan struct{})
+)
+
+func prochaineSynchro() <-chan struct{} {
+	synchroMu.Lock()
+	defer synchroMu.Unlock()
+	return synchroFaite
+}
+
+func annoncerSynchro() {
+	synchroMu.Lock()
+	defer synchroMu.Unlock()
+	close(synchroFaite)
+	synchroFaite = make(chan struct{})
+}
+
+// PlafondRattrapageGroupes borne ce qu'attend une ouverture de session quand un
+// groupe annoncé manque sur la machine. Il s'ajoute à l'attente du core (7 s) et
+// des GPO (5 s), sous les 20 s du module PAM.
+var PlafondRattrapageGroupes = 3 * time.Second
+
+// RattraperGroupes demande la liste des groupes du domaine, attend qu'elle soit
+// appliquée, puis repose les appartenances du compte (TO-DO 242).
+//
+// Sans cela, un groupe encore absent de la machine n'était créé qu'après
+// l'ouverture : la première session n'avait pas ses groupes.
+//
+// Ne doit PAS être appelée depuis la goroutine qui lit la connexion : la réponse
+// attendue arrive par elle.
+func RattraperGroupes(username string, groupes []string) {
+	fait := prochaineSynchro()
+	DemanderSynchro()
+	select {
+	case <-fait:
+	case <-time.After(PlafondRattrapageGroupes):
+		logs.Write_log("WARNING", fmt.Sprintf(
+			"%s : liste des groupes non reçue en %s, session ouverte sans les groupes manquants",
+			username, PlafondRattrapageGroupes))
+		return
+	}
+	poses, err := appliquerGroupes(username, groupes)
+	if err != nil {
+		logs.Write_log("WARNING", fmt.Sprintf("Groupes de %s non appliqués : %v", username, err))
+		return
+	}
+	logs.Write_log("INFO", fmt.Sprintf(
+		"%s : %d groupe(s) posé(s) sur %d après synchronisation", username, len(poses), len(groupes)))
+}
+
 // HandleGroupSync traite une réponse 03_09.
 //
 // Le contenu est « sync:<minutes> » puis une ligne par groupe. La ligne de
@@ -122,6 +175,7 @@ func HandleGroupSync(content string) {
 	logs.Write_log("INFO", fmt.Sprintf(
 		"groupes du domaine : %d annoncé(s), %d créé(s), %d vidé(s), %d ignoré(s)",
 		len(annonces), len(res.Crees), len(res.Vides), len(res.Ignores)))
+	annoncerSynchro()
 }
 
 // HandleGroupSyncRefus traite une 03_10.

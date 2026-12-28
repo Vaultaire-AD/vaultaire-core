@@ -141,6 +141,11 @@ func processPamRequest(conn net.Conn, reqType string, payload string) {
 			break
 		}
 
+		// Avant les GPO : un module de compte peut toucher aux groupes.
+		if len(result.GroupesARattraper) > 0 {
+			sshauth.RattraperGroupes(req.User, result.GroupesARattraper)
+		}
+
 		statusRep = "success"
 		isAdminResult = result.IsAdmin
 		sshKeys = parseSSHKeys(result.SSHKeys)

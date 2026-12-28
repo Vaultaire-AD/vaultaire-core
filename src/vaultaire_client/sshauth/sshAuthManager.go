@@ -58,6 +58,7 @@ func SSH_Auth_Manager(trames_content storage.Trames_struct_client, conn net.Conn
 		// droit d'accès à la machine aussi : refuser la session parce qu'une
 		// appartenance n'a pas pu être posée serait disproportionné, et laisserait
 		// l'utilisateur dehors pour un problème qui ne le concerne pas.
+		var aRattraper []string
 		if err == nil {
 			if poses, errG := appliquerGroupes(sshUser, groupes); errG != nil {
 				logs.Write_log("WARNING", fmt.Sprintf(
@@ -69,15 +70,10 @@ func SSH_Auth_Manager(trames_content storage.Trames_struct_client, conn net.Conn
 					"%s : %d groupe(s) posé(s) sur %d annoncé(s) — les autres n'existent pas "+
 						"localement", sshUser, len(poses), len(groupes)))
 
-				// Et le corriger. C'est le seul moment où l'écart entre la liste
-				// du domaine et l'état de la machine est VISIBLE et a une
-				// conséquence immédiate : un utilisateur ouvre sa session sans
-				// les droits qu'il devrait avoir.
-				//
-				// La demande est asynchrone et ne retarde pas cette session-ci —
-				// elle ne peut plus être réparée, la réponse arriverait trop
-				// tard. Elle répare la suivante.
-				DemanderSynchro()
+				// Et le corriger AVANT que la session ne s'ouvre (TO-DO 242).
+				// Pas ici : la réponse du core arrive par cette goroutine.
+				// Le gestionnaire PAM s'en charge — voir RattraperGroupes.
+				aRattraper = groupes
 			}
 		}
 
@@ -107,11 +103,12 @@ func SSH_Auth_Manager(trames_content storage.Trames_struct_client, conn net.Conn
 			// un module PAM resté à l'ancienne version, si — il écrira désormais
 			// la même liste que l'agent, au lieu de la vider.
 			result := pamstate.AuthResult{
-				Type:          "AUTH",
-				Accepte:       true,
-				IsAdmin:       isAdmin,
-				Avertissement: avertissement,
-				SSHKeys:       pubKeys,
+				Type:              "AUTH",
+				Accepte:           true,
+				IsAdmin:           isAdmin,
+				Avertissement:     avertissement,
+				SSHKeys:           pubKeys,
+				GroupesARattraper: aRattraper,
 
 				DureeProvisionnement: time.Since(debutProvisionnement),
 			}

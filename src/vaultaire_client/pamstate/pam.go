@@ -71,6 +71,10 @@ type AuthResult struct {
 	IsAdmin bool   `json:"is_admin"`
 	SSHKeys string `json:"ssh_keys"`
 
+	// GroupesARattraper : la liste annoncée, quand au moins un de ces groupes
+	// manquait sur la machine (TO-DO 242). Vide sinon.
+	GroupesARattraper []string `json:"-"`
+
 	// Avertissement est le message que le SERVEUR demande de présenter à
 	// l'utilisateur au moment où il ouvre sa session (TO-DO 99) : mot de passe
 	// provisoire à changer, expiration prochaine.
