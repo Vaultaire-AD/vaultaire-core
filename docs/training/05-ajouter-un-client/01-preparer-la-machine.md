@@ -65,6 +65,9 @@ jalon suivant ?
 
 <details><summary>Solution</summary>
 
+La clé publique de déploiement se lit aussi sans le portail :
+`vlt certificate show login-client`.
+
 Dans la cible de `-join` : `<IP-web01>:2222`. Une adresse IPv6 avec port
 s'écrit entre crochets : `[2001:db8::10]:2222`.
 </details>

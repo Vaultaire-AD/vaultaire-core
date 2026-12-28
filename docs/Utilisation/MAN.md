@@ -1171,6 +1171,7 @@ Les certificats du **LDAPS**, du **portail web** et de l’**API REST** sont aut
 certificate list                    # certificats en base et ce qu'ils couvrent
 certificate show [ldaps|web|api]    # détail, défauts constatés, PEM à distribuer
 certificate fingerprint             # empreinte de la clé du core, attendue par les agents
+certificate show login-client       # clé publique à poser sur un poste avant -join
 certificate regenerate <cible>      # régénère et remplace en base
 ```
 

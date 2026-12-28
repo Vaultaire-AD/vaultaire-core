@@ -23,18 +23,15 @@ Trois gestes, dans le même passage que le code :
 > Classée par priorité (revue du 10/11/2026). Le détail de chaque point est plus
 > bas, rangé par domaine. Ce qui est écrit mais pas encore validé sur une vraie
 > machine est dans [`A_TESTER.md`](../exploitation/A_TESTER.md), pas ici —
-> en ce moment : § 129 (création déléguée, 265) et § 130 (API REST, 270).
+> en ce moment : § 132 à 134 (points 242, 266, 256).
 
 | #   | Domaine      | Sujet | État |
 | --- | ------------ | ----- | ---- |
 | | | **Priorité 1 — à faire pour la prochaine version** | |
 | 241 | SSH | `-join` coupe l'accès de root par clé seule | À trancher — bloque l'enrôlement de serveurs |
 | 247 | SSH | L'`Include` des fragments en fin de bloc masque les GPO SSH | À trancher — avec le 241 |
-| 242 | AGENT | Première connexion d'un compte : sans ses groupes du domaine | À faire — petit, Debian et Ubuntu |
 | 202 | CI | Release : produire les manifestes du paquet d'agent | À faire — bloc prêt, à coller |
-| 256 | CLI | La clé de déploiement (`-join`) ne se lit que sur le portail | À faire — petit, utile en Kubernetes |
 | 269 | CI | Épingler les actions GitHub par empreinte | À faire — petit, sécurité |
-| 266 | LDAP | Une connexion fermée sans `unbind` journalisée en ERROR | À faire — petit |
 | | | **Priorité 2 — sécurité, à cadrer avant d'écrire** | |
 | 98 | SÉCURITÉ | Chiffrer les secrets au repos (clés privées, secrets TOTP) | À cadrer — **critique** |
 | 210 | SÉCURITÉ | L'identité d'une machine ne s'exporte qu'à sa création | À cadrer — réinstallation |
@@ -152,20 +149,6 @@ Vérifier ce que couvre la signature et, si besoin, y faire entrer l'identité.
 ---
 
 ## Agent Linux et SSH
-
-### 242. [AGENT] Première connexion d'un compte : sans ses groupes du domaine
-
-**Constat** (recette du 28/10, Debian 13 et Ubuntu 26.04, agent 2.3.3).
-`bob.recette@acme.lan`, membre d'`Infra`, se connecte en SSH pour la première
-fois sur le poste : `id` ne montre que son groupe personnel. À la deuxième
-connexion, `Infra` est là. Sur Rocky 10, déjà connu du poste, il l'avait
-d'emblée.
-
-**À faire.** Reproduire sur un compte jamais vu du poste : regarder ce que
-`getent group Infra` et `id <compte>` rendent avant, pendant et après la
-première ouverture — vraisemblablement la liste des groupes est remplie par le
-provisionnement de la session, après que `initgroups` a été appelé. Un test
-d'intégration NSS : un compte neuf a ses groupes dès la première session.
 
 ### 247. [SSH] L'`Include` des fragments est en fin du bloc de l'agent
 
@@ -321,20 +304,6 @@ documenter la règle.
 > **Tous les points de l'audit sont traités dans la 2.2** : 119 à 132. Ce qui
 > reste ici en est sorti en chemin.
 
-### 266. [LDAP] Une connexion fermée sans `unbind` est journalisée en ERROR
-
-**Constat** (recettes du 05 et du 08/11, k3s). Chaque connexion LDAPS fermée
-sans `unbind` — une sonde `openssl s_client`, un client qui abandonne la
-poignée de main, un répartiteur qui teste le port — écrit une ligne `ERROR`
-« ldap conn=N lecture du paquet en échec depuis … : unexpected EOF » (ou
-« tls: bad record MAC »). Ces lignes noient les vraies erreurs et comptent
-dans les alertes.
-
-**À faire.** Une fin de connexion (EOF, reset, échec de poignée de main TLS)
-avant ou entre deux requêtes : `DEBUG` ; seule une trame illisible au milieu
-d'une requête reste une erreur. Garder un compteur, visible dans le journal
-de fin de connexion.
-
 ---
 
 ## Réseau Ducky et cluster
@@ -421,13 +390,6 @@ qui signe l'image détient un jeton OIDC et `packages: write`.
 
 **À faire.** Épingler chaque action tierce par SHA de commit (avec la
 version en commentaire), et Dependabot pour les tenir à jour.
-
-### 256. [CLI] La clé publique de déploiement ne se lit que sur le portail
-
-En Kubernetes, sans shell dans l'image, la clé à poser dans
-`/root/.ssh/authorized_keys` d'un poste avant `-join` ne se lit que sur le
-tableau de bord du portail (section « Client -join »). Ajouter
-`vlt certificate show login-client` (ou équivalent) qui rend la clé publique.
 
 ### 260. [DÉPLOIEMENT] Plusieurs cores en Kubernetes
 
