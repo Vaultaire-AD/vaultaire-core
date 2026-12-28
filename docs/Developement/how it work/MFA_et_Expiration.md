@@ -279,6 +279,9 @@ AuthenticationMethods publickey,keyboard-interactive
 KbdInteractiveAuthentication yes
 ```
 
+Depuis le point 241, l'agent le pose dans un `Match User *@*` : seuls les comptes
+du domaine sont concernés.
+
 La pile PAM tourne alors **après** la clé, et l'invite apparaît. À vérifier sur
 Rocky et Debian, et à poser par GPO si besoin.
 

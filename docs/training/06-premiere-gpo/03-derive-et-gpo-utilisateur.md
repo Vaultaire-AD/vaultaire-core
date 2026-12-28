@@ -124,7 +124,8 @@ en audit puis en enforce ? Et pourquoi le fragment s'appelle-t-il `00-…` ?
 <details><summary>Solution</summary>
 
 sshd retient la **première** valeur qu'il lit : une ligne en tête de
-`sshd_config`, avant sa ligne `Include`, l'emporte sur tous les fragments.
+`sshd_config`, avant la ligne `Include` que l'agent place au début, l'emporte
+sur tous les fragments.
 
 ```bash
 sudo sed -i '1i MaxAuthTries 10' /etc/ssh/sshd_config && sudo systemctl reload sshd

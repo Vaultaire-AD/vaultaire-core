@@ -28,8 +28,6 @@ Trois gestes, dans le même passage que le code :
 | #   | Domaine      | Sujet | État |
 | --- | ------------ | ----- | ---- |
 | | | **Priorité 1 — à faire pour la prochaine version** | |
-| 241 | SSH | `-join` coupe l'accès de root par clé seule | À trancher — bloque l'enrôlement de serveurs |
-| 247 | SSH | L'`Include` des fragments en fin de bloc masque les GPO SSH | À trancher — avec le 241 |
 | 202 | CI | Release : produire les manifestes du paquet d'agent | À faire — bloc prêt, à coller |
 | 269 | CI | Épingler les actions GitHub par empreinte | À faire — petit, sécurité |
 | | | **Priorité 2 — sécurité, à cadrer avant d'écrire** | |
@@ -62,25 +60,6 @@ Trois gestes, dans le même passage que le code :
 ---
 
 ## Sécurité et authentification
-
-### 241. [SSH] `-join` coupe l'accès de root par clé seule
-
-**Constat** (recette du 28/10, Debian 13). Après `vlt create -c … -join`,
-root ne se connecte plus au poste avec sa clé : le bloc Vaultaire de
-`sshd_config` (`confsys/gabarits.go`, `blocSSHD`) pose
-`AuthenticationMethods publickey,keyboard-interactive` **pour tous les
-comptes**, root compris — il faut la clé ET un mot de passe. Lorens a dû
-reprendre la main par la console. Contournement posé sur les postes du labo :
-`/etc/ssh/sshd_config.d/zz-lab-acces-root.conf`, `Match User root Address
-192.168.30.0/24` / `AuthenticationMethods publickey` (le bloc fait
-`Include` en dernier, un `Match` y reste valable).
-
-**À trancher.** (a) Restreindre la directive aux comptes du domaine (`Match
-User *@*`, ou un groupe), root et les comptes locaux gardant la configuration
-de la distribution ; (b) la garder globale — c'est la sécurité voulue — mais
-le dire à l'installation (`-join` prévient : « root devra fournir clé + mot
-de passe »), et documenter le `Match` d'exception. Dans les deux cas,
-`confsys` doit accepter le fichier d'exception sans le signaler en écart.
 
 ### 98. [SÉCURITÉ] Les secrets sont en clair dans la base
 
@@ -146,23 +125,6 @@ Vérifier ce que couvre la signature et, si besoin, y faire entrer l'identité.
 ---
 
 ## Agent Linux et SSH
-
-### 247. [SSH] L'`Include` des fragments est en fin du bloc de l'agent
-
-**Constat** (28/10, poste Rocky 10.1). Dans le `sshd_config` que l'agent
-réconcilie (TO-DO 117), la ligne `Include /etc/ssh/sshd_config.d/*.conf` est la
-**dernière** de son bloc. Tout ce qui la précède l'emporte donc sur les GPO :
-les directives de l'agent lui-même (`PubkeyAuthentication yes`,
-`KbdInteractiveAuthentication yes`, `AuthenticationMethods …`) et toute ligne
-qu'un administrateur ajoute plus haut. Une GPO `pubkey_authentication: no` ne
-peut jamais prendre effet — ce que le 182 rend maintenant visible (le module
-échoue, « sans effet »), sans le résoudre.
-
-**À trancher.** Placer l'`Include` en **tête** du fichier (ce que font Rocky
-et Debian d'origine), pour que les fragments — GPO comprises — passent avant
-le reste ; ou garder les directives de l'agent prioritaires, et refuser à
-l'enregistrement d'une GPO celles qu'il fixe déjà. Lié au **241**
-(`AuthenticationMethods` global posé par `-join`).
 
 ### 196. [AGENT] [SSH] `--fetch-key` : une session Ducky neuve à chaque appel de sshd
 

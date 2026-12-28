@@ -1352,6 +1352,11 @@ AuthenticationMethods publickey,keyboard-interactive
 KbdInteractiveAuthentication yes
 ```
 
+L'agent le pose pour les seuls comptes du domaine (`Match User *@*`, en fin de
+`sshd_config`) ; `root` et les comptes locaux suivent la distribution. Pour une
+exception sur un compte du domaine, écrire un bloc `Match` dans
+`sshd_config.d/`, lu avant celui de l'agent.
+
 ### La robustesse des mots de passe *(TO-DO 100)*
 
 `--min-length` fixe la longueur minimale d'un mot de passe **neuf** (12 par
