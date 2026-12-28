@@ -8,6 +8,7 @@ import (
 	"net"
 	"runtime/debug"
 	"sync/atomic"
+	"syscall"
 	ldapjournal "vaultaire/core/ldap/LDAP_Journal"
 	ldapparser "vaultaire/core/ldap/LDAP_Parser"
 	ldapresponse "vaultaire/core/ldap/LDAP_RESPONSE"
@@ -61,6 +62,10 @@ func preparerConnexion(conn net.Conn, protocol string, tlsConfig *tls.Config) (n
 	c, err := proxyproto.Lire(conn, proxiesconnus.EstUnProxy, netguard.HandshakeReadTimeout)
 	if err != nil {
 		niveau := "WARNING"
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) {
+			// TO-DO 266 : connexion abandonnée avant d'avoir rien dit (sonde).
+			niveau = "DEBUG"
+		}
 		if errors.Is(err, proxyproto.ErrNonDeConfiance) {
 			// Quelqu'un qui envoie un en-tête PROXY sans être un proxy du
 			// cluster essaie de choisir l'adresse sous laquelle il est compté.
