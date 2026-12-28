@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"runtime/debug"
+	"sync/atomic"
 	ldapjournal "vaultaire/core/ldap/LDAP_Journal"
 	ldapparser "vaultaire/core/ldap/LDAP_Parser"
 	ldapresponse "vaultaire/core/ldap/LDAP_RESPONSE"
@@ -198,7 +199,7 @@ func handleLDAPSession(c net.Conn, protocol, relais string) {
 		if err != nil {
 			var expiration net.Error
 			switch {
-			case err == io.EOF:
+			case errors.Is(err, io.EOF):
 				motif = "par le client"
 			case errors.Is(err, net.ErrClosed):
 				// La connexion a été fermée de ce côté-ci. Ce n'est pas une
@@ -210,6 +211,14 @@ func handleLDAPSession(c net.Conn, protocol, relais string) {
 				// envoyé. C'est la fin ordinaire d'une connexion gardée ouverte
 				// par un pool, pas une erreur.
 				motif = "délai d'inactivité"
+			case errors.As(err, new(finEntreRequetes)):
+				// TO-DO 266 : coupure sans unbind, reset, poignée de main TLS
+				// abandonnée — avant ou entre deux requêtes. Sondes et
+				// répartiteurs en produisent en continu : ce n'est pas une
+				// erreur, mais le compte reste visible.
+				motif = fmt.Sprintf("coupure sans unbind (%d depuis le démarrage)", coupures.Add(1))
+				ldapjournal.Ecrire(c, "DEBUG", logs.CodeNone,
+					"connexion coupée par "+clientAddr+" : "+err.Error())
 			default:
 				motif = "erreur de lecture"
 				ldapjournal.Ecrire(c, "ERROR", logs.CodeLDAPListen,
@@ -354,7 +363,10 @@ func messageIDOf(packet []byte) int {
 // Lecture binaire d’un paquet LDAP complet
 func readLDAPPacket(conn net.Conn) ([]byte, error) {
 	header := make([]byte, 2)
-	if _, err := io.ReadFull(conn, header); err != nil {
+	if n, err := io.ReadFull(conn, header); err != nil {
+		if n == 0 {
+			return nil, finEntreRequetes{err}
+		}
 		return nil, err
 	}
 	if header[0] != 0x30 {
@@ -396,3 +408,11 @@ func readLDAPPacket(conn net.Conn) ([]byte, error) {
 	copy(fullPacket[2+len(lenBytes):], message)
 	return fullPacket, nil
 }
+
+// coupures compte les connexions fermées sans unbind depuis le démarrage.
+var coupures atomic.Uint64
+
+// finEntreRequetes : la lecture a échoué avant le premier octet d'un message.
+type finEntreRequetes struct{ error }
+
+func (f finEntreRequetes) Unwrap() error { return f.error }
