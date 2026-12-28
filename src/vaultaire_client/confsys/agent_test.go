@@ -13,7 +13,7 @@ import (
 
 func TestGarderNeRapportePasDeuxFoisLeMeme(t *testing.T) {
 	d := t.TempDir()
-	r := Rapport{Etat: EtatReconciliee, Motif: "écrit : ssh/sshd_config v0→v1"}
+	r := Rapport{Etat: EtatReconciliee, Motif: "écrit : ssh/sshd_config v0→v2"}
 	if err := Garder(d, r, time.Now()); err != nil {
 		t.Fatal(err)
 	}

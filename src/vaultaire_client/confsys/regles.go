@@ -18,7 +18,7 @@ import "fmt"
 // v1, qui la porte.
 const (
 	VersionPAM   = 1
-	VersionSSHD  = 1
+	VersionSSHD  = 2
 	VersionNSS   = 1
 	VersionDconf = 1
 )

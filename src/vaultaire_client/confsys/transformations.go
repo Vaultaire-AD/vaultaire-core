@@ -98,19 +98,16 @@ func brancherPileDebian(contenu, auth, session string) (string, error) {
 	return joindre(out), nil
 }
 
-// reecrireSSHD : l'étape 7 des deux scripts. Retire les marqueurs et toute
-// ligne qui commence par une directive tenue (y compris « Include » : le bloc
-// remet la sienne APRÈS ses directives, pour qu'elles l'emportent sur
-// sshd_config.d — la première valeur lue gagne), puis pose le bloc AVANT le
-// premier « Match », ou en fin de fichier (TO-DO 208) : après un Match, il y
-// serait enfermé, et sshd -t le refuserait.
+// reecrireSSHD : l'étape 7 des deux scripts. Retire l'ancien bloc, les
+// marqueurs et toute ligne qui commence par une directive tenue (y compris
+// « Include » : le bloc remet la sienne en tête), puis encadre le reste des
+// deux morceaux du bloc.
 //
 // sshd_config.d/*.conf n'est PAS touché : l'installation y a neutralisé
-// PasswordAuthentication et KbdInteractiveAuthentication une fois, et les
-// directives du bloc, lues avant l'Include, l'emportent de toute façon.
+// PasswordAuthentication et KbdInteractiveAuthentication une fois.
 func reecrireSSHD(contenu string) string {
 	var out []string
-	for _, l := range lignes(contenu) {
+	for _, l := range sansBlocs(lignes(contenu)) {
 		if strings.HasPrefix(l, PrefixeMarqueur) {
 			continue
 		}
@@ -125,16 +122,42 @@ func reecrireSSHD(contenu string) string {
 			out = append(out, l)
 		}
 	}
-	for i, l := range out {
-		if reMatch.MatchString(l) {
-			return joindre(out[:i]) + blocSSHD + joindre(out[i:])
-		}
-	}
-	return joindre(out) + blocSSHD
+	return blocSSHDTete + joindre(out) + blocSSHDFin
 }
 
-// reMatch : l'awk des scripts, « tolower($0) ~ /^[[:space:]]*match[[:space:]]/ ».
-var reMatch = regexp.MustCompile(`^[[:space:]]*(?i:match)[[:space:]]`)
+// sansBlocs retire ce qui va d'un marqueur de début à son marqueur de fin. Un
+// début sans fin ne retire rien : on ne coupe pas le fichier d'un
+// administrateur jusqu'au bout.
+func sansBlocs(l []string) []string {
+	var out []string
+	for i := 0; i < len(l); i++ {
+		if fin := finDeBloc(l, i); fin > 0 {
+			i = fin
+			continue
+		}
+		out = append(out, l[i])
+	}
+	return out
+}
+
+func finDeBloc(l []string, debut int) int {
+	if !reDebutBloc.MatchString(l[debut]) {
+		return 0
+	}
+	for j := debut + 1; j < len(l); j++ {
+		if strings.HasPrefix(l[j], finBloc) {
+			return j
+		}
+		if reDebutBloc.MatchString(l[j]) {
+			return 0
+		}
+	}
+	return 0
+}
+
+const finBloc = PrefixeMarqueur + " - fin du bloc"
+
+var reDebutBloc = regexp.MustCompile(`^# vaultaire-conf v[0-9]+ - debut du bloc`)
 
 // ErrNSSIncomplet : nsswitch.conf sans ligne passwd: ou group: — le script
 // n'y ajoutait rien, en silence ; l'agent le dit.

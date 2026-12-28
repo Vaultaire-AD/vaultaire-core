@@ -217,6 +217,15 @@ func sshdRefuse(nom string, _ []string) ([]byte, error) {
 // sansMarqueurs : ce qu'écrivait un script d'avant le 117 — les mêmes
 // fichiers, sans leurs marqueurs.
 func sansMarqueurs(c string) string {
+	// sshd_config d'avant le 117 : le bloc de l'époque, sans marqueur, en fin
+	// de fichier.
+	if strings.HasPrefix(c, blocSSHDTete) {
+		return joindre(sansBlocs(lignes(c))) + "UsePAM yes\nPubkeyAuthentication yes\n" +
+			"KbdInteractiveAuthentication yes\nChallengeResponseAuthentication yes\n" +
+			"AuthenticationMethods publickey,keyboard-interactive\n" +
+			"AuthorizedKeysCommand /usr/bin/vaultaire_client --fetch-key %u\n" +
+			"AuthorizedKeysCommandUser root\nInclude /etc/ssh/sshd_config.d/*.conf\n"
+	}
 	var out []string
 	for _, l := range lignes(c) {
 		if !strings.HasPrefix(l, PrefixeMarqueur) {

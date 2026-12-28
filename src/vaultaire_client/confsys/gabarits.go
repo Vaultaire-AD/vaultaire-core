@@ -91,17 +91,33 @@ const (
 	sessionDebian   = "session required    pam_logout_custom_module.so"
 )
 
-// blocSSHD : ajouté en fin de sshd_config, entre ses deux marqueurs (étape 7
-// des deux scripts).
-const blocSSHD = `# vaultaire-conf v1 - debut du bloc Vaultaire : ne pas modifier a la main
+// Le bloc de sshd_config tient en deux morceaux (étape 7 des deux scripts).
+//
+// blocSSHDTete ouvre le fichier : l'Include vient AVANT les directives, pour
+// que sshd_config.d — les GPO comprises — l'emporte sur elles (TO-DO 247 ; sshd
+// retient la première valeur lue).
+const blocSSHDTete = `# vaultaire-conf v2 - debut du bloc Vaultaire : ne pas modifier a la main
+Include /etc/ssh/sshd_config.d/*.conf
 UsePAM yes
 PubkeyAuthentication yes
 KbdInteractiveAuthentication yes
 ChallengeResponseAuthentication yes
-AuthenticationMethods publickey,keyboard-interactive
 AuthorizedKeysCommand /usr/bin/vaultaire_client --fetch-key %u
 AuthorizedKeysCommandUser root
-Include /etc/ssh/sshd_config.d/*.conf
+# vaultaire-conf - fin du bloc Vaultaire
+`
+
+// blocSSHDFin le ferme : « clé puis mot de passe » pour les seuls comptes du
+// domaine (TO-DO 241). root et les comptes locaux gardent la configuration de
+// la distribution. KbdInteractive est répété ici pour qu'un fragment qui le
+// coupe pour tous ne ferme pas la porte au domaine. Après les « Match » de
+// l'administrateur, qui restent donc prioritaires ; « Match all » pour qu'une
+// ligne ajoutée ensuite ne vaille pas pour le seul domaine.
+const blocSSHDFin = `# vaultaire-conf v2 - debut du bloc Vaultaire : ne pas modifier a la main
+Match User *@*
+    KbdInteractiveAuthentication yes
+    AuthenticationMethods publickey,keyboard-interactive
+Match all
 # vaultaire-conf - fin du bloc Vaultaire
 `
 

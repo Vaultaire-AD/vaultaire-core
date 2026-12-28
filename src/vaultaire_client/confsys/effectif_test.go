@@ -87,7 +87,6 @@ func TestEffectifUneLigneAvantLeBloc(t *testing.T) {
 // lui : le fichier et la ligne sont nommés.
 func TestEffectifUnIncludeAvantLeBloc(t *testing.T) {
 	p := posteInstalle(t)
-	p.ecrire("etc/ssh/sshd_config", "Include /etc/ssh/sshd_config.d/*.conf\n"+p.lire("etc/ssh/sshd_config"))
 	p.ecrire("etc/ssh/sshd_config.d/00-cloud.conf", "# cloud-init\nAuthenticationMethods publickey\n")
 	f := &fauxSysteme{reponses: sortieAvec(map[string]string{"authenticationmethods": "publickey"})}
 	k := ControlerSSHDEffectif(p.env(f))
