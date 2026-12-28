@@ -64,7 +64,7 @@ func TestUneMachineInstalleeAvantLe117(t *testing.T) {
 			}
 			f := &fauxSysteme{}
 			r := Reconcilier(p.env(f))
-			if r.Etat != EtatReconciliee || !strings.Contains(r.Motif, "ssh/sshd_config v0→v1") {
+			if r.Etat != EtatReconciliee || !strings.Contains(r.Motif, "ssh/sshd_config v0→v2") {
 				t.Fatalf("%s : %s", r.Etat, r.Motif)
 			}
 			for _, rel := range p.tenus() {
@@ -118,7 +118,8 @@ func TestAvantLa22LeSecondFacteurRevient(t *testing.T) {
 		t.Fatalf("%s : %s", r.Etat, r.Motif)
 	}
 	c := p.lire("etc/ssh/sshd_config")
-	if strings.Count(c, "KbdInteractiveAuthentication") != 1 || !strings.Contains(c, "KbdInteractiveAuthentication yes\n") {
+	// Une fois en global, une fois dans le Match du domaine.
+	if strings.Count(c, "KbdInteractiveAuthentication yes\n") != 2 || strings.Contains(c, "KbdInteractiveAuthentication no") || !strings.Contains(c, "KbdInteractiveAuthentication yes\n") {
 		t.Errorf("sshd_config :\n%s", c)
 	}
 	// Les autres directives de l'administrateur sont gardées.
@@ -268,7 +269,12 @@ func TestRejouerNeDoubleRien(t *testing.T) {
 				if got, _ := r.Produire(premier[r.Rel]); got != premier[r.Rel] {
 					t.Errorf("%s : l'agent, sur un fichier déjà à jour, produit autre chose :\n%s", r.Nom, got)
 				}
-				if n := strings.Count(premier[r.Rel], PrefixeMarqueur+" v"); n != 1 {
+				// Deux morceaux dans sshd_config : un en tête, un en fin.
+				voulu := 1
+				if r.Groupe == GroupeSSHD {
+					voulu = 2
+				}
+				if n := strings.Count(premier[r.Rel], PrefixeMarqueur+" v"); n != voulu {
 					t.Errorf("%s : %d marqueur(s) de version", r.Nom, n)
 				}
 			}

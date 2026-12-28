@@ -53,8 +53,11 @@ func TestMarqueurs(t *testing.T) {
 		LireVersion("x\n# vaultaire-conf v12 - y\n") != 12 || LireVersion("# vaultaire-conf - fin du bloc Vaultaire\n") != 0 {
 		t.Error("LireVersion")
 	}
-	for nom, g := range map[string]string{"bloc sshd": blocSSHD, "dconf": dconfGDM} {
-		if LireVersion(g) != 1 {
+	for nom, k := range map[string]struct {
+		g string
+		v int
+	}{"bloc sshd": {blocSSHDTete, VersionSSHD}, "fin du bloc sshd": {blocSSHDFin, VersionSSHD}, "dconf": {dconfGDM, VersionDconf}} {
+		if g := k.g; LireVersion(g) != k.v {
 			t.Errorf("%s : v%d", nom, LireVersion(g))
 		}
 	}

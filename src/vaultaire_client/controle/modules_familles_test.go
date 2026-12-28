@@ -35,7 +35,8 @@ func TestLesPlafondsGlibcSontLesMemesPartout(t *testing.T) {
 	}
 
 	release := lire(t, "../../../.github/workflows/release.yaml")
-	if !strings.Contains(release, "container: rockylinux:9") {
+	// « container: <image> », ou le bloc « image: » qui permet de poser un PATH.
+	if !regexp.MustCompile(`container:\s+(image:\s+)?rockylinux:9\b`).MatchString(release) {
 		t.Error("release.yaml ne compile plus sur rockylinux:9")
 	}
 	if !strings.Contains(release, "VAULTAIRE_FAMILLE_MODULES: rocky") {

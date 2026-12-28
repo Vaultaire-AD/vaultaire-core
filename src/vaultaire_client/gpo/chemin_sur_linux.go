@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"duckynetworkclient/V1/duckynetwork/logs"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
@@ -378,6 +380,10 @@ func ecrireDansRepertoire(fdRep int, base, pourMessage, contenu string,
 	// setgid sur certains systèmes. L'ordre inverse les perdrait en silence.
 	if err := syscall.Fchmod(fd, uint32(mode.Perm())); err != nil {
 		return nettoyer("permissions de %s non appliquees : %v", pourMessage, err)
+	}
+	// L'ACL du fichier remplacé suit, comme en scope machine (TO-DO 251).
+	if err := reporterACL(cheminDuDescripteur(fdRep)+"/"+base, cheminDuDescripteur(fd), mode); err != nil {
+		logs.Write_log("WARNING", fmt.Sprintf("GPO: ACL de %s non reportee : %v", pourMessage, err))
 	}
 	if err := syscall.Close(fd); err != nil {
 		_ = syscall.Unlinkat(fdRep, tmp)
@@ -926,6 +932,9 @@ func constaterSousHome(home, chemin string, uid int) (etatSousHome, error) {
 		return e, nil
 	}
 	e.Mode = uint32(ouvert.Mode & 0o777)
+
+	// Avec une ACL, les bits « groupe » montrent le masque (TO-DO 251).
+	e.Mode = uint32(modeSansACL(cheminDuDescripteur(fdRep)+"/"+base, os.FileMode(e.Mode)))
 
 	somme := sha256.New()
 	bloc := make([]byte, 64*1024)

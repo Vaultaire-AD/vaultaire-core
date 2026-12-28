@@ -1171,6 +1171,7 @@ Les certificats du **LDAPS**, du **portail web** et de l’**API REST** sont aut
 certificate list                    # certificats en base et ce qu'ils couvrent
 certificate show [ldaps|web|api]    # détail, défauts constatés, PEM à distribuer
 certificate fingerprint             # empreinte de la clé du core, attendue par les agents
+certificate show login-client       # clé publique à poser sur un poste avant -join
 certificate regenerate <cible>      # régénère et remplace en base
 ```
 
@@ -1350,6 +1351,11 @@ second facteur est **refusée**. Pour qu'elle fonctionne avec un code :
 AuthenticationMethods publickey,keyboard-interactive
 KbdInteractiveAuthentication yes
 ```
+
+L'agent le pose pour les seuls comptes du domaine (`Match User *@*`, en fin de
+`sshd_config`) ; `root` et les comptes locaux suivent la distribution. Pour une
+exception sur un compte du domaine, écrire un bloc `Match` dans
+`sshd_config.d/`, lu avant celui de l'agent.
 
 ### La robustesse des mots de passe *(TO-DO 100)*
 

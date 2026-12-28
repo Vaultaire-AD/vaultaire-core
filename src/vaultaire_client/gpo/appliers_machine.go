@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"duckynetworkclient/V1/duckynetwork/logs"
 )
 
 // Appliqueurs des modules de scope machine.
@@ -578,6 +580,12 @@ func ecrireFichierSysteme(inv *inventaire, path, content string, mode os.FileMod
 		os.Remove(tmpName)
 		return fmt.Errorf("permissions de %s impossibles : %v", path, err)
 	}
+	// Le fichier neuf remplace l'ancien : sans cela son ACL disparaîtrait
+	// jusqu'au scan suivant (TO-DO 251). Un échec n'annule pas l'écriture —
+	// file_acl reposera l'entrée.
+	if err := reporterACL(path, tmpName, mode); err != nil {
+		logs.Write_log("WARNING", fmt.Sprintf("GPO: ACL de %s non reportee : %v", path, err))
+	}
 	if err := os.Rename(tmpName, path); err != nil {
 		os.Remove(tmpName)
 		return fmt.Errorf("remplacement de %s impossible : %v", path, err)
@@ -669,7 +677,7 @@ func restoreOrRemove(path, previous string, hadPrevious bool) {
 		// 0640 (règles auditd) en dérive de permissions (recette du 29/10).
 		mode := os.FileMode(0o644)
 		if fi, err := os.Stat(path); err == nil {
-			mode = fi.Mode().Perm()
+			mode = modeSansACL(path, fi.Mode().Perm())
 		}
 		_ = writeSystemFile(path, previous, mode)
 		return

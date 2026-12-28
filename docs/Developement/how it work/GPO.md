@@ -288,6 +288,10 @@ Défini dans `core/gpo/registry.go`, variable `baseCatalog`.
 | 86 | `user_resource_limits` | user | Quota CPU/mémoire (slice systemd) |
 | 87 | `user_cron` | user | Timer `systemd --user` |
 
+`{{fqdn}}` : le nom de la machine s'il porte un domaine, sinon le nom que lui donne `/etc/hosts`, sinon le résolveur, sinon le nom court. Seul un nom `<machine>.<domaine>` est retenu.
+
+`file_deploy` recopie l'ACL d'accès du fichier qu'il remplace : le mode déclaré s'applique au propriétaire, au groupe et aux autres ; les entrées nommées et le masque sont gardés.
+
 ### Modules capables de rendre une machine inaccessible
 
 Quatre modules touchent l'authentification, le démarrage ou le contrôle d'accès

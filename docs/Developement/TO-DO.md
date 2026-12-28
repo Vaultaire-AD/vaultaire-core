@@ -12,7 +12,7 @@ Trois gestes, dans le même passage que le code :
 
 `DO/` est l'archive, `Version/` le compte rendu, ce fichier la liste de courses.
 
-**Numérotation.** Les numéros sont uniques et croissants : le prochain libre est **272**. Avant la 49, des numéros ont servi plusieurs fois (par exemple trois « 12 » dans `DO/2.1/2.1.md`) ; pour les citer sans ambiguïté, écrire la version et le titre : « 2.1 #12 — create permission ».
+**Numérotation.** Les numéros sont uniques et croissants : le prochain libre est **274**. Avant la 49, des numéros ont servi plusieurs fois (par exemple trois « 12 » dans `DO/2.1/2.1.md`) ; pour les citer sans ambiguïté, écrire la version et le titre : « 2.1 #12 — create permission ».
 
 **Statut.** « FAIT-IA » veut dire *écrit*, pas *validé*. Tant qu'un point figure dans `docs/exploitation/A_TESTER.md`, il n'a pas été compilé ni exécuté sur une vraie machine.
 
@@ -23,18 +23,13 @@ Trois gestes, dans le même passage que le code :
 > Classée par priorité (revue du 10/11/2026). Le détail de chaque point est plus
 > bas, rangé par domaine. Ce qui est écrit mais pas encore validé sur une vraie
 > machine est dans [`A_TESTER.md`](../exploitation/A_TESTER.md), pas ici —
-> en ce moment : § 129 (création déléguée, 265) et § 130 (API REST, 270).
+> en ce moment : § 132 à 134 (points 242, 266, 256).
 
 | #   | Domaine      | Sujet | État |
 | --- | ------------ | ----- | ---- |
 | | | **Priorité 1 — à faire pour la prochaine version** | |
-| 241 | SSH | `-join` coupe l'accès de root par clé seule | À trancher — bloque l'enrôlement de serveurs |
-| 247 | SSH | L'`Include` des fragments en fin de bloc masque les GPO SSH | À trancher — avec le 241 |
-| 242 | AGENT | Première connexion d'un compte : sans ses groupes du domaine | À faire — petit, Debian et Ubuntu |
 | 202 | CI | Release : produire les manifestes du paquet d'agent | À faire — bloc prêt, à coller |
-| 256 | CLI | La clé de déploiement (`-join`) ne se lit que sur le portail | À faire — petit, utile en Kubernetes |
 | 269 | CI | Épingler les actions GitHub par empreinte | À faire — petit, sécurité |
-| 266 | LDAP | Une connexion fermée sans `unbind` journalisée en ERROR | À faire — petit |
 | | | **Priorité 2 — sécurité, à cadrer avant d'écrire** | |
 | 98 | SÉCURITÉ | Chiffrer les secrets au repos (clés privées, secrets TOTP) | À cadrer — **critique** |
 | 210 | SÉCURITÉ | L'identité d'une machine ne s'exporte qu'à sa création | À cadrer — réinstallation |
@@ -43,11 +38,8 @@ Trois gestes, dans le même passage que le code :
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
 | 249 | GPO | `ntp_config` : prendre en charge chrony | À faire |
 | 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
-| 251 | GPO | `file_deploy` réécrit le fichier et efface son ACL | À faire — petit |
-| 252 | GPO | `{{fqdn}}` vaut le nom court sur Debian | À faire — petit |
 | 268 | CLUSTER | `rotation out` ne prévient pas les agents connectés | À faire |
 | 260 | DÉPLOIEMENT | Plusieurs cores en Kubernetes : un Service par pod | À faire |
-| 267 | PORTAIL | La page « Certificats » ignore les certificats importés | À faire — petit |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
 | | | **Chantiers longs** | |
@@ -68,25 +60,6 @@ Trois gestes, dans le même passage que le code :
 ---
 
 ## Sécurité et authentification
-
-### 241. [SSH] `-join` coupe l'accès de root par clé seule
-
-**Constat** (recette du 28/10, Debian 13). Après `vlt create -c … -join`,
-root ne se connecte plus au poste avec sa clé : le bloc Vaultaire de
-`sshd_config` (`confsys/gabarits.go`, `blocSSHD`) pose
-`AuthenticationMethods publickey,keyboard-interactive` **pour tous les
-comptes**, root compris — il faut la clé ET un mot de passe. Lorens a dû
-reprendre la main par la console. Contournement posé sur les postes du labo :
-`/etc/ssh/sshd_config.d/zz-lab-acces-root.conf`, `Match User root Address
-192.168.30.0/24` / `AuthenticationMethods publickey` (le bloc fait
-`Include` en dernier, un `Match` y reste valable).
-
-**À trancher.** (a) Restreindre la directive aux comptes du domaine (`Match
-User *@*`, ou un groupe), root et les comptes locaux gardant la configuration
-de la distribution ; (b) la garder globale — c'est la sécurité voulue — mais
-le dire à l'installation (`-join` prévient : « root devra fournir clé + mot
-de passe »), et documenter le `Match` d'exception. Dans les deux cas,
-`confsys` doit accepter le fichier d'exception sans le signaler en écart.
 
 ### 98. [SÉCURITÉ] Les secrets sont en clair dans la base
 
@@ -152,37 +125,6 @@ Vérifier ce que couvre la signature et, si besoin, y faire entrer l'identité.
 ---
 
 ## Agent Linux et SSH
-
-### 242. [AGENT] Première connexion d'un compte : sans ses groupes du domaine
-
-**Constat** (recette du 28/10, Debian 13 et Ubuntu 26.04, agent 2.3.3).
-`bob.recette@acme.lan`, membre d'`Infra`, se connecte en SSH pour la première
-fois sur le poste : `id` ne montre que son groupe personnel. À la deuxième
-connexion, `Infra` est là. Sur Rocky 10, déjà connu du poste, il l'avait
-d'emblée.
-
-**À faire.** Reproduire sur un compte jamais vu du poste : regarder ce que
-`getent group Infra` et `id <compte>` rendent avant, pendant et après la
-première ouverture — vraisemblablement la liste des groupes est remplie par le
-provisionnement de la session, après que `initgroups` a été appelé. Un test
-d'intégration NSS : un compte neuf a ses groupes dès la première session.
-
-### 247. [SSH] L'`Include` des fragments est en fin du bloc de l'agent
-
-**Constat** (28/10, poste Rocky 10.1). Dans le `sshd_config` que l'agent
-réconcilie (TO-DO 117), la ligne `Include /etc/ssh/sshd_config.d/*.conf` est la
-**dernière** de son bloc. Tout ce qui la précède l'emporte donc sur les GPO :
-les directives de l'agent lui-même (`PubkeyAuthentication yes`,
-`KbdInteractiveAuthentication yes`, `AuthenticationMethods …`) et toute ligne
-qu'un administrateur ajoute plus haut. Une GPO `pubkey_authentication: no` ne
-peut jamais prendre effet — ce que le 182 rend maintenant visible (le module
-échoue, « sans effet »), sans le résoudre.
-
-**À trancher.** Placer l'`Include` en **tête** du fichier (ce que font Rocky
-et Debian d'origine), pour que les fragments — GPO comprises — passent avant
-le reste ; ou garder les directives de l'agent prioritaires, et refuser à
-l'enregistrement d'une GPO celles qu'il fixe déjà. Lié au **241**
-(`AuthenticationMethods` global posé par `-join`).
 
 ### 196. [AGENT] [SSH] `--fetch-key` : une session Ducky neuve à chaque appel de sshd
 
@@ -293,25 +235,6 @@ le vrai résultat.
 change (comme `versionInventaire` le fait pour l'inventaire), ou seulement les
 types dont l'appliqueur a changé (un numéro par type).
 
-### 251. [GPO] `file_deploy` réécrit le fichier et efface son ACL
-
-**Constat** (recette du 29/10, Rocky). Une GPO qui dépose un fichier et lui
-pose une ACL (`file_acl`) : quand `file_deploy` réécrit le fichier (écriture
-atomique, nouveau fichier), l'ACL disparaît ; le scan suivant la voit et
-`file_acl` la repose. Entre les deux, l'accès voulu n'existe pas.
-
-**À faire.** Recopier l'ACL d'accès du fichier remplacé, ou rejouer les
-`file_acl` du même chemin dans le même cycle après un `file_deploy` appliqué.
-
-### 252. [GPO] `{{fqdn}}` vaut le nom court sur Debian
-
-**Constat** (recette du 29/10). `templated_file_deploy` avec `{{fqdn}}` rend
-`debian-vlt-test`, comme `{{hostname}}`. Le poste n'a pas de domaine dans
-`/etc/hosts` ; vérifier ce que lit l'agent (`hostname -f` ? résolution ?) et
-documenter la règle.
-
----
-
 ## Annuaire LDAP
 
 > Constats détaillés : [`Audit_LDAP_2026-09-28.md`](./Audit_LDAP_2026-09-28.md).
@@ -320,20 +243,6 @@ documenter la règle.
 >
 > **Tous les points de l'audit sont traités dans la 2.2** : 119 à 132. Ce qui
 > reste ici en est sorti en chemin.
-
-### 266. [LDAP] Une connexion fermée sans `unbind` est journalisée en ERROR
-
-**Constat** (recettes du 05 et du 08/11, k3s). Chaque connexion LDAPS fermée
-sans `unbind` — une sonde `openssl s_client`, un client qui abandonne la
-poignée de main, un répartiteur qui teste le port — écrit une ligne `ERROR`
-« ldap conn=N lecture du paquet en échec depuis … : unexpected EOF » (ou
-« tls: bad record MAC »). Ces lignes noient les vraies erreurs et comptent
-dans les alertes.
-
-**À faire.** Une fin de connexion (EOF, reset, échec de poignée de main TLS)
-avant ou entre deux requêtes : `DEBUG` ; seule une trame illisible au milieu
-d'une requête reste une erreur. Garder un compteur, visible dans le journal
-de fin de connexion.
 
 ---
 
@@ -422,31 +331,12 @@ qui signe l'image détient un jeton OIDC et `packages: write`.
 **À faire.** Épingler chaque action tierce par SHA de commit (avec la
 version en commentaire), et Dependabot pour les tenir à jour.
 
-### 256. [CLI] La clé publique de déploiement ne se lit que sur le portail
-
-En Kubernetes, sans shell dans l'image, la clé à poser dans
-`/root/.ssh/authorized_keys` d'un poste avant `-join` ne se lit que sur le
-tableau de bord du portail (section « Client -join »). Ajouter
-`vlt certificate show login-client` (ou équivalent) qui rend la clé publique.
-
 ### 260. [DÉPLOIEMENT] Plusieurs cores en Kubernetes
 
 `replicaCount > 1` fonctionne (StatefulSet, base commune), mais chaque core doit
 être exposé séparément aux agents. Ajouter à la chart un Service par pod
 (`statefulset.kubernetes.io/pod-name`) et, si possible, l'appel automatique à
 `vlt cluster expose`.
-
-### 267. [PORTAIL] La page « Certificats » ignore les certificats importés
-
-**Constat** (262). Quand LDAPS, le portail ou l'API servent un certificat
-fourni par fichier (cert-manager, PKI), la page « Certificats » du portail
-continue d'afficher l'auto-signé gardé en base, qui n'est plus servi.
-`vlt certificate list` et `show` le disent déjà.
-
-**À faire.** Sur la page : la source (fichier ou base), l'émetteur, la date
-de la dernière relecture et une relecture refusée, comme `certificate show`.
-
----
 
 ## SELinux
 

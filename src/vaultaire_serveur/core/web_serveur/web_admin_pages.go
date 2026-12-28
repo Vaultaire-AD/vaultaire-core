@@ -1004,6 +1004,7 @@ func AdminCertificatesHandler(w http.ResponseWriter, r *http.Request) {
 
 	data := struct {
 		Certificates []storage.Certificate
+		Importes     []certificatImporte
 		Message      string
 		Error        string
 		Username     string
@@ -1048,6 +1049,8 @@ func AdminCertificatesHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Erreur liste certificats", http.StatusInternalServerError)
 		return
 	}
+	// Après le contrôle de droit : ces lignes disent ce qui est RÉELLEMENT servi.
+	data.Importes = certificatsImportes()
 	data.Certificates, _ = resCerts.Donnees.([]storage.Certificate)
 
 	if err := executeAdminPage(w, "admin_certificates.html", data); err != nil {

@@ -1,7 +1,7 @@
 // Package commandcertificate gère les certificats TLS du serveur.
 //
 //	vlt certificate list
-//	vlt certificate show ldaps|web|api
+//	vlt certificate show ldaps|web|api|login-client
 //	vlt certificate regenerate ldaps|web|api|all [--dns nom1,nom2] [--ip 10.0.0.1,10.0.0.2]
 //
 // # Pourquoi le portail et l'API sont régénérables
@@ -173,6 +173,9 @@ func showCertificate(args []string, appelant action.Appelant) string {
 	if len(args) > 0 && strings.TrimSpace(args[0]) != "" {
 		nom = nomCanonique(args[0])
 	}
+	if nom == duckykey.ServerLoginClientKeyName || strings.EqualFold(nom, "login-client") {
+		return afficherCleDeploiement()
+	}
 
 	var b strings.Builder
 	var certPEM string
@@ -220,6 +223,31 @@ func showCertificate(args []string, appelant action.Appelant) string {
 	b.WriteString("À importer dans le magasin de confiance des clients :\n\n")
 	b.WriteString(certPEM)
 	return b.String()
+}
+
+// lireClePubliqueDeploiement est une variable pour les tests.
+var lireClePubliqueDeploiement = func() (string, error) {
+	cert, err := dbcertificates.GetCertificateByName(duckykey.ServerLoginClientKeyName)
+	if err != nil {
+		return "", err
+	}
+	if cert.PublicKeyData == nil {
+		return "", fmt.Errorf("clé publique absente")
+	}
+	return *cert.PublicKeyData, nil
+}
+
+// afficherCleDeploiement répond à `vlt certificate show login-client` : la clé
+// PUBLIQUE à poser sur un poste avant `-join` (TO-DO 256). En Kubernetes, sans
+// shell dans l'image, seul le portail la montrait.
+func afficherCleDeploiement() string {
+	pub, err := lireClePubliqueDeploiement()
+	if err != nil {
+		return "Clé de déploiement indisponible : " + err.Error()
+	}
+	return "Clé publique de déploiement (create -c … -join)\n\n" +
+		strings.TrimSpace(pub) + "\n\n" +
+		"À ajouter à /root/.ssh/authorized_keys du poste à enrôler.\n"
 }
 
 // nomsAttendus rend les noms que le certificat DEVRAIT couvrir.
@@ -441,6 +469,7 @@ func helpText() string {
 
   list                    certificats en base et ce qu'ils couvrent
   show [ldaps|web|api]    détail, défauts constatés, et PEM à distribuer
+  show login-client       clé publique à poser sur un poste avant -join
   fingerprint             empreinte de la clé du core, attendue par les agents
   regenerate <cible>      régénère un certificat et le remplace en base
       ldaps               écouteur LDAPS

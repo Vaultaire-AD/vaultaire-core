@@ -297,8 +297,8 @@ func TestDebianConfigureNSSEtSSH(t *testing.T) {
 		t.Error("sshd_config : l'ancienne directive est restée, et la première lue l'emporte")
 	}
 	if strings.Count(sshd, "Include /etc/ssh/sshd_config.d/*.conf") != 1 ||
-		strings.Index(sshd, "Include") < strings.Index(sshd, "AuthenticationMethods") {
-		t.Error("sshd_config : l'inclusion doit venir après nos directives, une seule fois")
+		strings.Index(sshd, "Include") > strings.Index(sshd, "UsePAM") {
+		t.Error("sshd_config : l'inclusion doit précéder nos directives, une seule fois")
 	}
 	if p.lire("etc/ssh/sshd_config.avant-vaultaire") != sshdConfigDebian {
 		t.Error("sshd_config : l'original n'est pas gardé")

@@ -165,6 +165,17 @@ fi
 chmod 700 -R "$CONF/"
 find "$CONF/.ssh/" -type f -exec chmod 400 {} +
 
+# A root, quel que soit le compte qui a copie les fichiers : « mv » garde le
+# proprietaire d'origine. sshd refuse alors d'executer l'agent pour lire les
+# cles (« bad ownership or modes »), et ce compte pourrait remplacer un binaire
+# que sshd et systemd lancent en root.
+if ! essai; then
+    for f in "$R/usr/bin/vaultaire_client" "$NSS_DIR/libnss_vaultaire.so.2"; do
+        [[ -f "$f" ]] && chown root:root "$f"
+    done
+    chown -R root:root "$CONF"
+fi
+
 MODULES=(pam_login_custom_module.so pam_logout_custom_module.so pam_ssh_auth_module.so)
 for mod in "${MODULES[@]}"; do
     if [[ -f "$PAM_DIR/$mod" ]]; then
@@ -487,36 +498,48 @@ cp -p "$SSHD_CONF" "${SSHD_CONF}.vaultaire-precedent"
 
 # Nettoyage des directives existantes pour éviter les conflits — et des
 # marqueurs d'un bloc posé avant (TO-DO 117) : le bloc est réécrit en entier.
+# L'ancien bloc d'abord, seulement s'il est complet.
+awk '
+    /^# vaultaire-conf v[0-9]+ - debut du bloc/ { if (dedans) printf "%s", bloc; dedans = 1; bloc = $0 "\n"; next }
+    dedans { bloc = bloc $0 "\n"; if (index($0, "# vaultaire-conf - fin du bloc") == 1) { dedans = 0; bloc = "" }; next }
+    { print }
+    END { if (dedans) printf "%s", bloc }
+' "$SSHD_CONF" > "${SSHD_CONF}.vaultaire-bloc"
+cat "${SSHD_CONF}.vaultaire-bloc" > "$SSHD_CONF"
 sed -i '/^# vaultaire-conf/d' "$SSHD_CONF"
 for directive in UsePAM KbdInteractiveAuthentication ChallengeResponseAuthentication AuthenticationMethods PubkeyAuthentication Include AuthorizedKeysCommand AuthorizedKeysCommandUser; do
     sed -i "/^${directive}/d" "$SSHD_CONF"
 done
 
-# Ré-injection propre, entre deux marqueurs (TO-DO 117) : l'agent reconnaît
+# Ré-injection propre, entre des marqueurs (TO-DO 117) : l'agent reconnaît
 # le bloc, sa version, et le réécrit quand la sienne en attend une autre.
 # MÊMES OCTETS que vaultaire_client/confsys — un test les compare.
 #
-# AVANT le premier « Match » (TO-DO 208), et en fin de fichier s'il n'y en a
-# pas. Ajouté après un Match, le bloc s'y retrouvait enfermé : « UsePAM » n'y
-# est pas permis, sshd -t refusait, et l'installation s'arrêtait là.
-BLOC_SSHD="$(cat <<'EOF'
-# vaultaire-conf v1 - debut du bloc Vaultaire : ne pas modifier a la main
+# En tête, l'Include AVANT les directives : sshd_config.d, GPO comprises,
+# l'emporte (TO-DO 247). En fin, le Match des seuls comptes du domaine
+# (TO-DO 241) : root et les comptes locaux gardent la distribution.
+{
+    cat <<'EOF'
+# vaultaire-conf v2 - debut du bloc Vaultaire : ne pas modifier a la main
+Include /etc/ssh/sshd_config.d/*.conf
 UsePAM yes
 PubkeyAuthentication yes
 KbdInteractiveAuthentication yes
 ChallengeResponseAuthentication yes
-AuthenticationMethods publickey,keyboard-interactive
 AuthorizedKeysCommand /usr/bin/vaultaire_client --fetch-key %u
 AuthorizedKeysCommandUser root
-Include /etc/ssh/sshd_config.d/*.conf
 # vaultaire-conf - fin du bloc Vaultaire
 EOF
-)"
-BLOC_SSHD="$BLOC_SSHD" awk '
-    !fait && tolower($0) ~ /^[[:space:]]*match[[:space:]]/ { print ENVIRON["BLOC_SSHD"]; fait = 1 }
-    { print }
-    END { if (!fait) print ENVIRON["BLOC_SSHD"] }
-' "$SSHD_CONF" > "${SSHD_CONF}.vaultaire-bloc"
+    awk '1' "$SSHD_CONF"
+    cat <<'EOF'
+# vaultaire-conf v2 - debut du bloc Vaultaire : ne pas modifier a la main
+Match User *@*
+    KbdInteractiveAuthentication yes
+    AuthenticationMethods publickey,keyboard-interactive
+Match all
+# vaultaire-conf - fin du bloc Vaultaire
+EOF
+} > "${SSHD_CONF}.vaultaire-bloc"
 cat "${SSHD_CONF}.vaultaire-bloc" > "$SSHD_CONF"
 rm -f "${SSHD_CONF}.vaultaire-bloc"
 

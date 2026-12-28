@@ -291,15 +291,44 @@ func machineIdentity() (hostname, fqdn, domain string) {
 		return "", "", ""
 	}
 
-	fqdn = hostname
-	if names, err := net.LookupAddr(hostname); err == nil && len(names) > 0 {
-		fqdn = strings.TrimSuffix(names[0], ".")
-	} else if canonical, err := net.LookupCNAME(hostname); err == nil && canonical != "" {
-		fqdn = strings.TrimSuffix(canonical, ".")
-	}
+	hosts, _ := os.ReadFile("/etc/hosts") // absent : on passe au résolveur
+	fqdn = nomComplet(hostname, string(hosts), net.LookupCNAME)
 
 	if idx := strings.Index(fqdn, "."); idx > 0 {
 		domain = fqdn[idx+1:]
 	}
 	return hostname, fqdn, domain
+}
+
+// nomComplet rend le nom pleinement qualifié, dans l'ordre : le nom de la
+// machine s'il porte déjà un domaine, puis /etc/hosts, puis le résolveur, et
+// enfin le nom court (TO-DO 252).
+//
+// Seul un nom « <machine>.<domaine> » est retenu : « localhost.localdomain » ou
+// le nom d'un autre hôte, rendus par une ligne partagée, ne sont pas le sien.
+func nomComplet(hostname, hosts string, cname func(string) (string, error)) string {
+	if strings.Contains(hostname, ".") {
+		return hostname
+	}
+	sien := func(n string) bool {
+		return len(n) > len(hostname)+1 && strings.EqualFold(n[:len(hostname)+1], hostname+".")
+	}
+	for _, ligne := range strings.Split(hosts, "\n") {
+		ligne, _, _ = strings.Cut(ligne, "#")
+		champs := strings.Fields(ligne)
+		if len(champs) < 2 {
+			continue
+		}
+		for _, n := range champs[1:] {
+			if sien(n) {
+				return n
+			}
+		}
+	}
+	if canonique, err := cname(hostname); err == nil {
+		if n := strings.TrimSuffix(canonique, "."); sien(n) {
+			return n
+		}
+	}
+	return hostname
 }
