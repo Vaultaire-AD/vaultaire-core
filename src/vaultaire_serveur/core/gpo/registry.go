@@ -277,7 +277,7 @@ var baseCatalog = []ModuleSchema{
 		Fields: []FieldSchema{
 			{Name: "path", Label: "Chemin", Type: FieldPath, Required: true, MaxLen: 512},
 			{Name: "content", Label: "Contenu", Type: FieldText, MaxLen: 262144,
-				Help: "Marqueurs disponibles : {{hostname}}, {{fqdn}}, {{username}}, {{domain}}. Un marqueur inconnu est laissé tel quel plutôt que remplacé par du vide — une substitution silencieuse produirait un fichier syntaxiquement correct mais faux."},
+				Help: "Marqueurs disponibles : {{hostname}}, {{fqdn}}, {{username}}, {{domain}}. {{fqdn}} : le nom de la machine s'il porte un domaine, sinon /etc/hosts, sinon le DNS, sinon le nom court. Un marqueur inconnu est laissé tel quel plutôt que remplacé par du vide — une substitution silencieuse produirait un fichier syntaxiquement correct mais faux."},
 			{Name: "mode", Label: "Permissions", Type: FieldMode, Required: true, Default: "0644"},
 			// Scope machine seulement — voir file_deploy.
 			{Name: "owner", Label: "Propriétaire", Type: FieldIdent, MaxLen: 32, Scope: ScopeMachine},

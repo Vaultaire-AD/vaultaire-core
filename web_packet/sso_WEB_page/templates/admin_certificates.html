@@ -30,6 +30,29 @@
     {{ if .Message }}<div class="alert alert-success">{{ .Message }}</div>{{ end }}
     {{ if .Error }}<div class="alert alert-error">{{ .Error }}</div>{{ end }}
 
+    {{ if .Importes }}
+    <hr>
+    <h2 class="h2">Certificats servis depuis un fichier</h2>
+    <p class="muted">La ligne de même nom dans la liste plus bas n'est pas utilisée.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Fichier</th><th>Émetteur</th><th>Expire le</th><th>Relu le</th><th>État</th></tr></thead>
+        <tbody>
+        {{ range .Importes }}
+          <tr>
+            <td>{{ .Nom }}</td>
+            <td>{{ .Etat.CertFile }}</td>
+            <td>{{ .Etat.Emetteur }}</td>
+            <td>{{ .Etat.NonApres.Format "2006-01-02 15:04" }}</td>
+            <td>{{ .Etat.ChargeLe.Format "2006-01-02 15:04" }}</td>
+            <td>{{ if .Etat.DerniereErreur }}<div class="alert alert-error">Relecture refusée, l'ancien reste servi : {{ .Etat.DerniereErreur }}</div>{{ else }}<span class="badge">à jour</span>{{ end }}</td>
+          </tr>
+        {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ end }}
+
     <hr>
     <h2 class="h2">Liste des certificats</h2>
     <div class="table-wrap">
