@@ -165,6 +165,17 @@ fi
 chmod 700 -R "$CONF/"
 find "$CONF/.ssh/" -type f -exec chmod 400 {} +
 
+# A root, quel que soit le compte qui a copie les fichiers : « mv » garde le
+# proprietaire d'origine. sshd refuse alors d'executer l'agent pour lire les
+# cles (« bad ownership or modes »), et ce compte pourrait remplacer un binaire
+# que sshd et systemd lancent en root.
+if ! essai; then
+    for f in "$R/usr/bin/vaultaire_client" "$NSS_DIR/libnss_vaultaire.so.2"; do
+        [[ -f "$f" ]] && chown root:root "$f"
+    done
+    chown -R root:root "$CONF"
+fi
+
 MODULES=(pam_login_custom_module.so pam_logout_custom_module.so pam_ssh_auth_module.so)
 for mod in "${MODULES[@]}"; do
     if [[ -f "$PAM_DIR/$mod" ]]; then
