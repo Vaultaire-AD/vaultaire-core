@@ -1178,7 +1178,7 @@ Troisième lot — les modules dont la dérive coûte la **capacité à savoir**
 
 | Type | Cible | Ce qui est constaté |
 |---|---|---|
-| `ntp_servers` | `system` | serveurs réellement chargés par timesyncd, ordre indifférent |
+| `ntp_servers` | `system` ou `chrony` | serveurs réellement chargés par timesyncd ou chrony, ordre indifférent |
 | `audit_rule` | étiquette | règle réellement chargée dans le noyau, par son `-k` |
 
 Quatrième lot — la configuration **en vigueur** d'un service *(2.3, TO-DO 182)* :
@@ -1234,7 +1234,8 @@ le poste ne rend **jamais** un succès.
 |---|---|---|
 | `selinux_mode` | pas de SELinux (Debian, Ubuntu) | **ignoré** (`ErrNonApplicable` → `skipped`) |
 | `auditd_rule` | ni `augenrules` ni `auditctl` | échec « auditd absent » ; « Rule exists » au rechargement n'est pas un échec |
-| `ntp_config` | timesyncd ne tourne pas (chrony, ntpd) | échec qui nomme le démon actif — chrony : TO-DO 249 |
+| `ntp_config` | chrony actif | bloc délimité dans `chrony.conf`, lignes `server`, `pool`, `peer` et `sourcedir` d'origine commentées (rétablies au retrait) |
+| `ntp_config` | ni timesyncd ni chrony (ntpd) | échec qui nomme le démon actif |
 | `update_policy` | outil absent | `unattended-upgrades` / `dnf-automatic` installé ; sur dnf 4, configuration complète `/etc/dnf/automatic-vaultaire.conf` et override du service (dnf 4 ne lit pas `automatic.conf.d`) |
 | `package` | nom Debian sur une distribution RPM | traduit (`nomsRPM`) ; compléments installés au mieux (`audit-rules` avec `auditd` sur Rocky 10) |
 | `user_cron` | bus de session absent (le cycle de compte précède `user@<uid>`) | le lien d'activation est posé par l'agent (`lierSousHome`) ; le timer démarre avec le gestionnaire du compte |
@@ -1362,7 +1363,8 @@ qui le masque » venait d'une analogie avec les fragments de configuration, et
 elle ne s'applique pas.
 
 **Un vérificateur n'est pas déclaré quand rien n'a été chargé.** Quand le
-redémarrage de timesyncd échoue, la machine utilise probablement chrony ou ntpd :
+redémarrage de timesyncd échoue alors que chrony n'est pas actif, la machine utilise
+probablement ntpd :
 `applyNTPConfig` ne déclare alors aucune attente, sans quoi le vérificateur
 lirait les serveurs d'un autre démon. Un test garde l'ordre des deux gestes, et
 un autre garde celui de `trusted_ca` — déclarer l'attente avant la régénération
