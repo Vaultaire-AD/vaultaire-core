@@ -228,11 +228,31 @@ conditions :
 
 1. une base **hautement disponible** (`mariadb.enabled: false`, base gérée ou
    opérateur) — la base embarquée n'est pas répliquée ;
-2. chaque core **exposé séparément** aux agents (`vlt cluster expose
-   vaultaire-<n> <adresse> <port>`) : un agent garde sa session Ducky sur un
-   core, et bascule sur un autre quand il tombe. Un Service par pod
-   (`statefulset.kubernetes.io/pod-name` en sélecteur) ou un `NodePort` distinct
-   par core.
+2. chaque core **exposé séparément** aux agents : un agent garde sa session
+   Ducky sur un core, et bascule sur un autre quand il tombe.
+
+La chart s'en charge avec `perPodService` : un Service `<release>-agents-<n>`
+par pod, sur le seul port Ducky.
+
+```bash
+helm upgrade vaultaire … --reuse-values --set perPodService.enabled=true
+kubectl -n vaultaire get svc | grep agents      # relever les adresses
+```
+
+Puis les déclarer dans les values, dans l'ordre des pods, et refaire
+`helm upgrade` (les cores redémarrent) :
+
+```yaml
+perPodService:
+  enabled: true
+  addresses:
+    - { host: 203.0.113.10 }
+    - { host: 203.0.113.11 }
+```
+
+Chaque core déclare la sienne à son démarrage. **Elle l'emporte** sur
+`vlt cluster expose` ; une liste vide laisse la main à la commande. En
+`type: NodePort`, donner `host` et `port` du nœud pour chaque pod.
 
 ### Mise à jour
 

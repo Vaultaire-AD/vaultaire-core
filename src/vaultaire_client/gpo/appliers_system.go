@@ -140,18 +140,32 @@ func applyNTPConfig(ctx Context, m Module) (string, error) {
 			return "", err
 		}
 		_, _ = runCommand("systemctl", "restart", "systemd-timesyncd")
+		if err := retirerChrony(); err != nil {
+			return "", err
+		}
 		return "serveurs NTP rendus a la configuration locale", nil
 	}
 
-	servers := normalizeList(m.Param("servers"))
-	if servers == "" {
+	serveurs, err := serveursValides(m.Param("servers"))
+	if err != nil {
+		return "", err
+	}
+	secours, err := serveursValides(m.Param("fallback_servers"))
+	if err != nil {
+		return "", err
+	}
+	if len(serveurs) == 0 {
 		return "", fmt.Errorf("aucun serveur NTP fourni")
 	}
+	if service, conf, ok := demonChrony(); ok {
+		return appliquerChrony(service, conf, serveurs, secours)
+	}
+	servers := strings.Join(serveurs, " ")
 
 	var b strings.Builder
 	b.WriteString("# Genere par Vaultaire (GPO). Ne pas editer a la main.\n[Time]\n")
 	b.WriteString("NTP=" + servers + "\n")
-	if fallback := normalizeList(m.Param("fallback_servers")); fallback != "" {
+	if fallback := strings.Join(secours, " "); fallback != "" {
 		b.WriteString("FallbackNTP=" + fallback + "\n")
 	}
 
@@ -159,16 +173,15 @@ func applyNTPConfig(ctx Context, m Module) (string, error) {
 		return "", err
 	}
 	if _, err := runCommand("systemctl", "restart", "systemd-timesyncd"); err != nil {
-		// timesyncd ne tourne pas : la machine suit chrony (Rocky, RHEL, Ubuntu
-		// 26.04) ou ntpd. Le fichier reste en place et servira si timesyncd est
+		// timesyncd ne tourne pas, et chrony non plus (traité plus haut) : la
+		// machine suit ntpd, ou rien. Le fichier reste en place et servira si timesyncd est
 		// installé plus tard — mais AUJOURD'HUI la politique n'a aucun effet.
 		//
 		// Ce chemin rendait un succès (« serveurs NTP ecrits »), sans attente :
 		// recette du 29/10, Rocky et Ubuntu suivaient leurs serveurs d'origine,
-		// et la machine était déclarée conforme. L'échec dit la vérité ; la
-		// prise en charge de chrony est le TO-DO 249.
+		// et la machine était déclarée conforme. L'échec dit la vérité.
 		demon := "aucun service de temps reconnu"
-		for _, d := range []string{"chronyd", "chrony", "ntpd", "ntp"} {
+		for _, d := range []string{"ntpd", "ntp"} {
 			if out, _ := runCommand("systemctl", "is-active", d); strings.TrimSpace(out) == "active" {
 				demon = d + " actif"
 				break

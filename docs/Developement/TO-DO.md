@@ -36,9 +36,7 @@ Trois gestes, dans le même passage que le code :
 | 253 | SÉCURITÉ | L'identité des marqueurs hors de la signature des modules | À cadrer |
 | 243 | AGENT-UPDATE | Porte de santé : un tunnel établi puis perdu la franchit | À trancher |
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
-| 249 | GPO | `ntp_config` : prendre en charge chrony | À faire |
 | 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
-| 260 | DÉPLOIEMENT | Plusieurs cores en Kubernetes : un Service par pod | À faire |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
 | | | **Chantiers longs** | |
@@ -208,20 +206,6 @@ passage (DO 229) : la liste « vide » du 25/10 venait d'un arrêt du script.
 
 ## GPO
 
-### 249. [GPO] `ntp_config` : prendre en charge chrony
-
-**Constat** (recette du 29/10). Rocky 10.1 et Ubuntu 26.04 synchronisent avec
-**chronyd**, pas `systemd-timesyncd`. Le module n'écrit que le fragment
-timesyncd ; il échoue désormais (« sans effet : chronyd actif »), au lieu de
-se dire appliqué. Rocky n'a pas de `confdir` (`pool 2.rocky.pool.ntp.org` dans
-`/etc/chrony.conf`) ; Ubuntu lit `/etc/chrony/conf.d` et `sources.d`.
-
-**À faire.** Écrire les serveurs pour chrony (fragment dans `sources.d` /
-`conf.d` quand il existe, sinon trancher : réécrire `chrony.conf` ou
-y ajouter un `confdir`) ; retirer ou garder les `pool` d'origine (« servers »
-veut-il dire *remplacer* ?) ; `chronyc reload sources` ; vérifier par
-`chronyc -n sources`. Le vérificateur `ntp_servers` lit aujourd'hui timesyncd.
-
 ### 250. [GPO] Un agent mis à jour ne réévalue pas un module inchangé
 
 **Constat** (recette du 29/10). Après le déploiement d'un agent corrigé, les
@@ -318,13 +302,6 @@ qui signe l'image détient un jeton OIDC et `packages: write`.
 
 **À faire.** Épingler chaque action tierce par SHA de commit (avec la
 version en commentaire), et Dependabot pour les tenir à jour.
-
-### 260. [DÉPLOIEMENT] Plusieurs cores en Kubernetes
-
-`replicaCount > 1` fonctionne (StatefulSet, base commune), mais chaque core doit
-être exposé séparément aux agents. Ajouter à la chart un Service par pod
-(`statefulset.kubernetes.io/pod-name`) et, si possible, l'appel automatique à
-`vlt cluster expose`.
 
 ## SELinux
 

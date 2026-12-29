@@ -66,18 +66,10 @@ func init() {
 // utilise peut-être chrony ou ntpd. On ne sait alors rien constater, et c'est
 // « inverifiable » — pas un écart.
 func verifierServeursNTP(c SystemCheck) (bool, string, error) {
-	if !commandExists("timedatectl") {
-		return false, "", fmt.Errorf("timedatectl absent de cette machine")
-	}
-
-	sortie, err := runCommand("timedatectl", "show-timesync", "-p", "SystemNTPServers", "--value")
+	constates, err := serveursCharges(c.Target)
 	if err != nil {
-		// timesyncd absent, masqué, ou trop ancien pour « show-timesync ». Dans
-		// les trois cas on ne sait pas ce qui est chargé.
-		return false, "", fmt.Errorf("serveurs de temps illisibles : %v", err)
+		return false, "", err
 	}
-
-	constates := serveursNTP(sortie)
 	attendus := serveursNTP(c.Expect)
 
 	if len(attendus) == 0 {
@@ -95,6 +87,31 @@ func verifierServeursNTP(c SystemCheck) (bool, string, error) {
 	}
 	return false, ecartConstate("serveurs de temps",
 		strings.Join(attendus, ","), strings.Join(constates, ",")), nil
+}
+
+// serveursCharges lit ce que le démon a chargé. La cible dit lequel : « chrony »
+// (TO-DO 249), sinon timesyncd.
+func serveursCharges(cible string) ([]string, error) {
+	if cible == "chrony" {
+		if !commandExists("chronyc") {
+			return nil, fmt.Errorf("chronyc absent de cette machine")
+		}
+		sortie, err := runCommand("chronyc", "-c", "-N", "sources", "-a")
+		if err != nil {
+			return nil, fmt.Errorf("serveurs de temps illisibles : %v", err)
+		}
+		return sourcesChrony(sortie), nil
+	}
+	if !commandExists("timedatectl") {
+		return nil, fmt.Errorf("timedatectl absent de cette machine")
+	}
+	sortie, err := runCommand("timedatectl", "show-timesync", "-p", "SystemNTPServers", "--value")
+	if err != nil {
+		// timesyncd absent, masqué, ou trop ancien pour « show-timesync ». Dans
+		// les trois cas on ne sait pas ce qui est chargé.
+		return nil, fmt.Errorf("serveurs de temps illisibles : %v", err)
+	}
+	return serveursNTP(sortie), nil
 }
 
 // serveursNTP découpe une liste de serveurs.

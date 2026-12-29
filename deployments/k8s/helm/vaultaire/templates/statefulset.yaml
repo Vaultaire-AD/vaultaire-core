@@ -110,6 +110,16 @@ spec:
               value: /run/secrets/vaultaire-tls/{{ $svc }}/tls.key
             {{- end }}
             {{- end }}
+            {{- if .Values.perPodService.addresses }}
+            {{- $adresses := list }}
+            {{- range $i, $a := .Values.perPodService.addresses }}
+            {{- $hote := $a.host }}
+            {{- if contains ":" $hote }}{{- $hote = printf "[%s]" $hote }}{{- end }}
+            {{- $adresses = append $adresses (printf "%s-%d=%s:%d" (include "vaultaire.fullname" $) $i $hote (int (default $.Values.service.ports.ducky.port $a.port))) }}
+            {{- end }}
+            - name: VAULTAIRE_ADRESSES_AGENTS
+              value: {{ join "," $adresses | quote }}
+            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

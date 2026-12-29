@@ -135,6 +135,9 @@ certificat auto-signé. Argument : (dict "root" $ "service" "ldaps").
 {{- fail "auth.existingSecret (recommandé) ou auth.dbRootPassword est requis avec mariadb.enabled" -}}
 {{- end -}}
 {{- end -}}
+{{- if gt (len .Values.perPodService.addresses) (int .Values.replicaCount) -}}
+{{- fail "perPodService.addresses : plus d'adresses que de répliques" -}}
+{{- end -}}
 {{- with .Values.tls.certManager -}}
 {{- if .enabled -}}
 {{- if not .issuerRef.name -}}

@@ -143,6 +143,9 @@ func VariablesEnvironnement() []variableEnv {
 				return nil
 			}},
 
+		// Cluster
+		{Nom: "VAULTAIRE_ADRESSES_AGENTS", Aide: "(aucune clé) par où les agents joignent chaque core", Poser: texte(&storage.Cluster_AdressesAgents), Exemple: "vaultaire-0=203.0.113.10:6666,vaultaire-1=203.0.113.11:6666"},
+
 		// Répertoires
 		{Nom: "VAULTAIRE_DATA_DIR", Aide: "file-path.clientconfpath", Poser: repertoire(&storage.Client_Conf_path), Exemple: "/var/lib/vaultaire/"},
 		{Nom: "VAULTAIRE_LOG_DIR", Aide: "file-path.logpath", Poser: repertoire(&storage.LogPath), Exemple: "/var/log/vaultaire/"},

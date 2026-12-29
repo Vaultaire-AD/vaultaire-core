@@ -220,6 +220,24 @@ service:
     api: { enabled: true, port: 6643, nodePort: null }
     dns: { enabled: false, port: 53, nodePort: null }
 
+# Plusieurs cores (replicaCount > 1) : un Service par pod, pour que les agents
+# joignent CHAQUE core. Seul le port Ducky y figure.
+perPodService:
+  enabled: false
+  type: LoadBalancer          # ou NodePort
+  annotations: {}
+  externalTrafficPolicy: Local
+  # NodePort seulement, facultatif : un port par pod, dans l'ordre (0, 1, …).
+  nodePorts: []
+  # Adresse par laquelle les agents joignent chaque pod, dans l'ordre. Chaque
+  # core la déclare à son démarrage : elle l'EMPORTE sur « cluster expose ».
+  # Vide tant que les LoadBalancer n'ont pas d'adresse : remplir puis
+  # « helm upgrade ».
+  #   addresses:
+  #     - { host: 203.0.113.10 }              # port : service.ports.ducky.port
+  #     - { host: core1.example.org, port: 30666 }
+  addresses: []
+
 # Portail web derrière un Ingress. Le core sert du HTTPS (certificat
 # auto-signé) : le contrôleur doit parler HTTPS au backend, par ex. pour
 # ingress-nginx : nginx.ingress.kubernetes.io/backend-protocol: "HTTPS".
