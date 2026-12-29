@@ -331,8 +331,20 @@ func applyPackage(ctx Context, m Module) (string, error) {
 		os.Setenv("DEBIAN_FRONTEND", "noninteractive")
 	}
 
-	if _, err := runCommand(manager, args...); err != nil {
-		return "", err
+	// Déjà là, sans version imposée : rien à demander au gestionnaire. Sans
+	// cela, rejouer le module après une mise à jour de l'agent (TO-DO 250)
+	// relançait « dnf install », qui échoue après cinq minutes sur un poste
+	// sans accès à ses dépôts, pour un paquet pourtant installé.
+	dejaLa := false
+	if state != "absent" && version == "" {
+		if installe, err := paquetInstalle(pkg); err == nil {
+			dejaLa = installe
+		}
+	}
+	if !dejaLa {
+		if _, err := runCommand(manager, args...); err != nil {
+			return "", err
+		}
 	}
 	complement := ""
 	if state != "absent" {
@@ -389,6 +401,10 @@ func installerComplementsRPM(manager, catalogue string) string {
 	}
 	installes := ""
 	for _, c := range complementsRPM[catalogue] {
+		if installe, err := paquetInstalle(c); err == nil && installe {
+			installes += " + " + c
+			continue
+		}
 		if _, err := runCommand(manager, "-y", "install", c); err == nil {
 			installes += " + " + c
 		}
