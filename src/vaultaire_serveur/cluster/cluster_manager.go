@@ -162,6 +162,8 @@ func startHeartbeatLoop(db *sql.DB, node clusterstorage.Node) {
 		}
 
 		publierSessions(db, node)
+		// Un nœud sorti de rotation : prévenir les agents d'ici (TO-DO 268).
+		suivreRotation(db)
 		// La purge demandée sur SA ligne (TO-DO 147). Lue au battement : c'est
 		// le seul canal entre l'action, reçue par n'importe quel core, et le
 		// core qui détient les sessions.
