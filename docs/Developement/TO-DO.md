@@ -37,7 +37,6 @@ Trois gestes, dans le même passage que le code :
 | 243 | AGENT-UPDATE | Porte de santé : un tunnel établi puis perdu la franchit | À trancher |
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
 | 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
-| 260 | DÉPLOIEMENT | Plusieurs cores en Kubernetes : un Service par pod | À faire |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
 | | | **Chantiers longs** | |
@@ -303,13 +302,6 @@ qui signe l'image détient un jeton OIDC et `packages: write`.
 
 **À faire.** Épingler chaque action tierce par SHA de commit (avec la
 version en commentaire), et Dependabot pour les tenir à jour.
-
-### 260. [DÉPLOIEMENT] Plusieurs cores en Kubernetes
-
-`replicaCount > 1` fonctionne (StatefulSet, base commune), mais chaque core doit
-être exposé séparément aux agents. Ajouter à la chart un Service par pod
-(`statefulset.kubernetes.io/pod-name`) et, si possible, l'appel automatique à
-`vlt cluster expose`.
 
 ## SELinux
 

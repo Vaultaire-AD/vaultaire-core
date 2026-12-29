@@ -119,6 +119,7 @@ func StartManager(db *sql.DB) {
 	} else {
 		logs.Write_Log("INFO", "cluster: node registered in database as core (port "+
 			strconv.Itoa(port)+")")
+		declarerAdresse(db, hostname)
 	}
 
 	go startHeartbeatLoop(db, node)
@@ -159,6 +160,7 @@ func startHeartbeatLoop(db *sql.DB, node clusterstorage.Node) {
 			logs.Write_Log("WARNING", "cluster: la ligne de ce core avait disparu de "+
 				"cluster_nodes — réenregistré. Ses réglages d'exposition, de priorité "+
 				"et d'affinité sont à refaire s'il en avait.")
+			declarerAdresse(db, node.Hostname)
 		}
 
 		publierSessions(db, node)

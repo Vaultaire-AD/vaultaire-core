@@ -67,6 +67,8 @@ garder les secrets dans le gestionnaire de secrets de la plateforme.
 | `VAULTAIRE_SCRIPTS_DIR` | `automatisation.sh_folder_path` | `/opt/vaultaire/automatisation/` |
 | `VAULTAIRE_AGENT_PACKAGE_DIR` | `automatisation.agent_package_path` (nouveau) | `/opt/vaultaire/vaultaire_client/` |
 | `VAULTAIRE_WEB_PACKET` | racine des gabarits du portail | `/opt/vaultaire/web_packet/sso_WEB_page` |
+| **Cluster** | | |
+| `VAULTAIRE_ADRESSES_AGENTS` *(TO-DO 260)* | aucune clé : par où les agents joignent chaque core, `nœud=hôte[:port]` séparés par des virgules ; l'emporte sur `cluster expose` | `vaultaire-0=203.0.113.10:6666` |
 | **Journal** | | |
 | `VAULTAIRE_DEBUG` | `debug.debug` | `false` |
 | `VAULTAIRE_LOG_FORMAT` | format de la sortie standard | `json` |

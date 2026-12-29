@@ -38,6 +38,28 @@
         }
       }
     },
+    "perPodService": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "type": { "enum": ["LoadBalancer", "NodePort"] },
+        "annotations": { "type": "object" },
+        "externalTrafficPolicy": { "enum": ["Local", "Cluster"] },
+        "nodePorts": { "type": "array", "items": { "type": "integer" } },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["host"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "minLength": 1, "pattern": "^[^,= ]+$" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            }
+          }
+        }
+      }
+    },
     "replicaCount": {
       "type": "integer",
       "minimum": 1

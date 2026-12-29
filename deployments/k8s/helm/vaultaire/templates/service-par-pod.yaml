@@ -1,0 +1,34 @@
+{{- if .Values.perPodService.enabled }}
+{{- $s := .Values.perPodService -}}
+{{- range $i := until (int .Values.replicaCount) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "vaultaire.fullname" $ }}-agents-{{ $i }}
+  labels:
+    {{- include "vaultaire.labels" $ | nindent 4 }}
+  {{- with $s.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $s.type }}
+  externalTrafficPolicy: {{ $s.externalTrafficPolicy }}
+  {{- if and (eq $s.type "LoadBalancer") $.Values.service.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+    {{- toYaml $.Values.service.loadBalancerSourceRanges | nindent 4 }}
+  {{- end }}
+  selector:
+    {{- include "vaultaire.selectorLabels" $ | nindent 4 }}
+    statefulset.kubernetes.io/pod-name: {{ include "vaultaire.fullname" $ }}-{{ $i }}
+  ports:
+    - name: ducky
+      port: {{ $.Values.service.ports.ducky.port }}
+      targetPort: ducky
+      protocol: TCP
+      {{- if and (eq $s.type "NodePort") (lt $i (len $s.nodePorts)) }}
+      nodePort: {{ index $s.nodePorts $i }}
+      {{- end }}
+{{- end }}
+{{- end }}

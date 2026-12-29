@@ -127,6 +127,10 @@ type Config struct {
 
 var ServeurLisetenPort string = "6666"
 
+// Cluster_AdressesAgents : « nœud=hôte[:port] » séparés par des virgules
+// (VAULTAIRE_ADRESSES_AGENTS). Chaque core y prend sa ligne (TO-DO 260).
+var Cluster_AdressesAgents string
+
 var SocketPath string = "/opt/vaultaire/vaultaire.sock"
 var Client_Conf_path = "/opt/vaultaire/"
 var LogPath = "/var/log/vaultaire/"
