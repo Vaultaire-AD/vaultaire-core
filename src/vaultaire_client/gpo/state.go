@@ -100,6 +100,10 @@ type ScopeState struct {
 	// CHAMP AJOUTÉ, avec omitempty : absent d'un état ancien, il vaut zéro, et
 	// c'est justement ce qui le fait reconnaître.
 	Inventaire int `json:"inventaire,omitempty"`
+
+	// Agent : le binaire qui a écrit cet état. Un autre binaire rejoue les
+	// modules une fois — voir rejeu_version.go (TO-DO 250).
+	Agent string `json:"agent,omitempty"`
 }
 
 // versionInventaire est la règle d'inventaire que cet agent applique.

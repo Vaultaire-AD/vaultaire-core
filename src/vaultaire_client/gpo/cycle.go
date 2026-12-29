@@ -139,6 +139,10 @@ func runCycle(sessionKey, scope, username string, timeout time.Duration) (rappor
 	// rapport n'était que journalisé puis envoyé.
 	defer func() { noterCycle(scope, username, started, rapport, motif) }()
 
+	// Avant la demande : l'empreinte annoncée au core doit déjà être vide
+	// (TO-DO 250).
+	rejouerApresMiseAJour(scope, username)
+
 	outcome := requestPolicy(sessionKey, scope, username, timeout)
 	if outcome.ErrorCode != "" {
 		motif = outcome.ErrorCode + " : " + outcome.ErrorMessage

@@ -36,7 +36,6 @@ Trois gestes, dans le même passage que le code :
 | 253 | SÉCURITÉ | L'identité des marqueurs hors de la signature des modules | À cadrer |
 | 243 | AGENT-UPDATE | Porte de santé : un tunnel établi puis perdu la franchit | À trancher |
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
-| 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
 | | | **Chantiers longs** | |
@@ -205,18 +204,6 @@ passage (DO 229) : la liste « vide » du 25/10 venait d'un arrêt du script.
 ---
 
 ## GPO
-
-### 250. [GPO] Un agent mis à jour ne réévalue pas un module inchangé
-
-**Constat** (recette du 29/10). Après le déploiement d'un agent corrigé, les
-modules dont l'empreinte n'a pas bougé ne sont pas rejoués : un
-`ntp_config` « appliqué » par l'ancien agent (à tort) le restait. Il a fallu
-vider les empreintes de `/var/lib/vaultaire/applied_policies.json` pour voir
-le vrai résultat.
-
-**À trancher.** Rejouer une fois tous les modules quand la version de l'agent
-change (comme `versionInventaire` le fait pour l'inventaire), ou seulement les
-types dont l'appliqueur a changé (un numéro par type).
 
 ## Annuaire LDAP
 

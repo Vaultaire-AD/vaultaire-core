@@ -534,6 +534,7 @@ func BuildScopeState(policy *Policy, previous *ScopeState, report Report) *Scope
 		// Un état écrit ici l'est sous la règle d'inventaire de cet agent : les
 		// modules qu'il fallait rejouer pour y entrer viennent de l'être.
 		Inventaire: versionInventaire,
+		Agent:      agentCourant(),
 	}
 	// L'empreinte de politique n'est enregistrée que si TOUT est en place.
 	// Sinon le prochain cycle croirait la machine à jour et n'y reviendrait pas.
