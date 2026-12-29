@@ -412,7 +412,14 @@ func reglerExpositionNoeud(a Appelant, p Params) (Resultat, error) {
 		avant.Priorite, apres.Priorite,
 		avant.ExposeAuxAgents, apres.ExposeAuxAgents))
 
-	return Resultat{Message: messageExposition(apres), Donnees: apres}, nil
+	message := messageExposition(apres)
+	if avant.ExposeAuxAgents && !apres.ExposeAuxAgents {
+		// TO-DO 268 : chaque core le voit à son battement et prévient ses agents.
+		message += fmt.Sprintf(" Les agents connectés sont invités à redemander leur liste "+
+			"au prochain battement des cores (%s au plus) ; suivi : « cluster list ».",
+			reglages.Duree(reglages.CleBattementCluster))
+	}
+	return Resultat{Message: message, Donnees: apres}, nil
 }
 
 // CiblesClient porte la réponse de cluster.client_targets.

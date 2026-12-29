@@ -38,7 +38,6 @@ Trois gestes, dans le même passage que le code :
 | | | **Priorité 3 — qualité, quand la priorité 1 est faite** | |
 | 249 | GPO | `ntp_config` : prendre en charge chrony | À faire |
 | 250 | GPO | Un agent mis à jour ne réévalue pas un module inchangé | À trancher |
-| 268 | CLUSTER | `rotation out` ne prévient pas les agents connectés | À faire |
 | 260 | DÉPLOIEMENT | Plusieurs cores en Kubernetes : un Service par pod | À faire |
 | 196 | AGENT | `--fetch-key` : une session Ducky neuve à chaque appel de sshd | **En pause** (14/10) — plan écrit |
 | 201 | AGENT | `SystemCallFilter` sur l'unité de l'agent | À faire — relevé à compléter |
@@ -247,17 +246,6 @@ types dont l'appliqueur a changé (un numéro par type).
 ---
 
 ## Réseau Ducky et cluster
-
-### 268. [CLUSTER] `rotation out` ne prévient pas les agents connectés
-
-**Constat** (255). Un core mis hors rotation ne pousse pas la nouvelle liste
-de nœuds aux agents qui lui sont connectés : ils ne basculent sur un proxy ou
-un autre core qu'à leur prochain tour de découverte (30 min par défaut) ou à
-leur reconnexion. Pour une maintenance, c'est une demi-heure d'attente.
-
-**À faire.** À `rotation out`, envoyer la `04_04` à jour aux agents connectés
-(ou leur demander un tour de découverte), puis les laisser basculer d'eux-mêmes ;
-`vlt cluster list` montre le relais se vider.
 
 ### 67. [CLUSTER] [DUCKY] Restreindre les nœuds qu'un client ou un proxy voit
 
